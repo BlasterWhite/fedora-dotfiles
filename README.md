@@ -13,6 +13,7 @@ Thème Tokyo Night pour GNOME (testé sur Fedora 44, GNOME 50), installable sur 
 | fastfetch | logo perso 3 vagues + infos en sections |
 | Extensions | Blur my Shell, Just Perfection, Rounded Window Corners, AppIndicator, Clipboard Indicator, Spotify Controls, Vitals, [Claude Usage](https://github.com/BlasterWhite/claude-usage-gnome) |
 | Applications | fastfetch, Claude Code, VS Code (archive officielle), Spotify et Discord (Flatpak) — ignorées si déjà installées |
+| Widgets de bureau | [Yozakura Widgets](extensions/yozakura-widgets@perso/README.md) : horloge, kana du jour, météo, batterie, musique (extension perso, pilotée par événements) |
 | Fond d'écran | Akihabara (par défaut) ou skyline Tokyo Night générée |
 | Divers | Spotify en XWayland (barre de titre GNOME), redimensionnement Super + clic droit |
 
@@ -33,6 +34,7 @@ Options :
 ./install.sh --no-kitty               # garder le terminal actuel
 ./install.sh --no-spotify-fix         # ne pas toucher à Spotify
 ./install.sh --no-claude-usage        # sans l'extension Claude Usage
+./install.sh --no-yozakura            # sans les widgets de bureau Yozakura
 ./install.sh --no-apps                # n'installe aucune application
 ```
 

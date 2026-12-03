@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.yozakura-widgets"
+          path="/org/gnome/shell/extensions/yozakura-widgets/">
+    <!-- Géométrie en pixels d'un écran de référence 1920×1080 :
+         l'extension la convertit selon la résolution et l'échelle réelles. -->
+    <key name="x" type="i">
+      <default>112</default>
+      <summary>Position horizontale (px de référence)</summary>
+    </key>
+    <key name="y" type="i">
+      <default>104</default>
+      <summary>Position verticale du haut de la colonne (px de référence)</summary>
+    </key>
+    <key name="width" type="i">
+      <default>420</default>
+      <summary>Largeur de la colonne (px de référence)</summary>
+    </key>
+    <key name="height" type="i">
+      <default>880</default>
+      <summary>Hauteur de la colonne (px de référence) ; 104 + 880 = bas à 984</summary>
+    </key>
+    <key name="latitude" type="d">
+      <default>48.7326</default>
+      <summary>Latitude pour la météo</summary>
+    </key>
+    <key name="longitude" type="d">
+      <default>-3.4566</default>
+      <summary>Longitude pour la météo</summary>
+    </key>
+    <key name="location-name" type="s">
+      <default>'Lannion'</default>
+      <summary>Nom affiché sur la carte météo</summary>
+    </key>
+  </schema>
+</schemalist>

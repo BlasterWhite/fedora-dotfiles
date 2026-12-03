@@ -2,7 +2,7 @@
 # Installe le ricing Tokyo Night sur une session GNOME (Fedora testé, GNOME 50).
 # Tout s'installe dans le dossier utilisateur : pas besoin de sudo.
 #
-# Usage : ./install.sh [--wallpaper akihabara|tokyonight] [--no-kitty] [--no-spotify-fix] [--no-claude-usage] [--no-apps]
+# Usage : ./install.sh [--wallpaper akihabara|tokyonight] [--no-kitty] [--no-spotify-fix] [--no-claude-usage] [--no-yozakura] [--no-apps]
 set -euo pipefail
 
 # ─── Options ──────────────────────────────────────────────────────────────────
@@ -10,6 +10,7 @@ WALLPAPER="akihabara"
 WITH_KITTY=1
 SPOTIFY_FIX=1
 CLAUDE_USAGE=1
+YOZAKURA=1
 WITH_APPS=1
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -17,6 +18,7 @@ while [ $# -gt 0 ]; do
     --no-kitty) WITH_KITTY=0; shift ;;
     --no-spotify-fix) SPOTIFY_FIX=0; shift ;;
     --no-claude-usage) CLAUDE_USAGE=0; shift ;;
+    --no-yozakura) YOZAKURA=0; shift ;;
     --no-apps) WITH_APPS=0; shift ;;
     -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
     *) echo "Option inconnue : $1" >&2; exit 1 ;;
@@ -88,6 +90,23 @@ else
   tar -xJf "$TMP/FiraMono.tar.xz" -C "$SHARE/fonts/FiraMonoNerdFont"
   fc-cache -f >/dev/null
   ok "installée"
+fi
+
+# ─── Polices des widgets Yozakura (Google Fonts, licence OFL) ────────────────
+if [ "$YOZAKURA" = 1 ]; then
+  say "Polices Shippori Mincho et Zen Kaku Gothic New"
+  GF=https://github.com/google/fonts/raw/main/ofl
+  for spec in shipporimincho:shippori-mincho:ShipporiMincho-Regular,ShipporiMincho-Medium \
+              zenkakugothicnew:zen-kaku-gothic-new:ZenKakuGothicNew-Light,ZenKakuGothicNew-Regular,ZenKakuGothicNew-Medium; do
+    IFS=: read -r src dir files <<<"$spec"
+    mkdir -p "$SHARE/fonts/$dir"
+    for f in ${files//,/ }; do
+      [ -f "$SHARE/fonts/$dir/$f.ttf" ] || curl -fsSL -o "$SHARE/fonts/$dir/$f.ttf" "$GF/$src/$f.ttf"
+    done
+    [ -f "$SHARE/fonts/$dir/OFL.txt" ] || curl -fsSL -o "$SHARE/fonts/$dir/OFL.txt" "$GF/$src/OFL.txt"
+  done
+  fc-cache -f "$SHARE/fonts" >/dev/null
+  ok "installées"
 fi
 
 # ─── Thème GTK adw-gtk3 ───────────────────────────────────────────────────────
@@ -281,6 +300,21 @@ if [ "$CLAUDE_USAGE" = 1 ]; then
     warn "$CU : glib-compile-schemas manquant, ignorée"
   fi
   [ -e "$SHARE/gnome-shell/extensions/$CU" ] && ENABLED+=("$CU")
+fi
+# Yozakura Widgets : extension perso de ce dépôt (lien symbolique, le dépôt doit rester en place)
+if [ "$YOZAKURA" = 1 ]; then
+  YZ=yozakura-widgets@perso
+  if [ "$SHELL_MAJOR" != 50 ]; then
+    warn "$YZ : écrite pour GNOME 50, ignorée sur GNOME $SHELL_MAJOR"
+  elif command -v glib-compile-schemas >/dev/null; then
+    glib-compile-schemas "$REPO/extensions/$YZ/schemas"
+    mkdir -p "$SHARE/gnome-shell/extensions"
+    [ -L "$SHARE/gnome-shell/extensions/$YZ" ] || rm -rf "$SHARE/gnome-shell/extensions/$YZ"
+    ln -sfn "$REPO/extensions/$YZ" "$SHARE/gnome-shell/extensions/$YZ"
+    ENABLED+=("$YZ"); ok "$YZ (lien vers le dépôt)"
+  else
+    warn "$YZ : glib-compile-schemas manquant, ignorée"
+  fi
 fi
 # ajoute les extensions à la liste existante sans retirer celles déjà actives
 python3 -I - "${ENABLED[@]}" <<'EOF'

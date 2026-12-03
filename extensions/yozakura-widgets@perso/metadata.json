@@ -1,0 +1,10 @@
+{
+  "uuid": "yozakura-widgets@perso",
+  "name": "Yozakura Widgets",
+  "description": "Colonne de widgets de bureau (horloge, kana du jour, météo, batterie, musique), sous les fenêtres. Pilotée par événements : aucun sondage, aucun processus lancé.",
+  "shell-version": [
+    "50"
+  ],
+  "version": 1,
+  "settings-schema": "org.gnome.shell.extensions.yozakura-widgets"
+}
