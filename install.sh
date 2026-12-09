@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe le ricing Tokyo Night sur une session GNOME (Fedora testé, GNOME 50).
+# Installe le ricing Tokyo Night sur une session GNOME (Fedora testé, GNOME 50 et 51).
 # Tout s'installe dans le dossier utilisateur : pas besoin de sudo.
 #
 # Usage : ./install.sh [--wallpaper akihabara|tokyonight] [--no-kitty] [--no-spotify-fix] [--no-claude-usage] [--no-yozakura] [--no-apps]
@@ -304,8 +304,9 @@ fi
 # Yozakura Widgets : extension perso de ce dépôt (lien symbolique, le dépôt doit rester en place)
 if [ "$YOZAKURA" = 1 ]; then
   YZ=yozakura-widgets@perso
-  if [ "$SHELL_MAJOR" != 50 ]; then
-    warn "$YZ : écrite pour GNOME 50, ignorée sur GNOME $SHELL_MAJOR"
+  if ! python3 -I -c 'import json,sys; sys.exit(sys.argv[2] not in json.load(open(sys.argv[1]))["shell-version"])' \
+       "$REPO/extensions/$YZ/metadata.json" "$SHELL_MAJOR"; then
+    warn "$YZ : pas déclarée compatible avec GNOME $SHELL_MAJOR (metadata.json), ignorée"
   elif command -v glib-compile-schemas >/dev/null; then
     glib-compile-schemas "$REPO/extensions/$YZ/schemas"
     mkdir -p "$SHARE/gnome-shell/extensions"
