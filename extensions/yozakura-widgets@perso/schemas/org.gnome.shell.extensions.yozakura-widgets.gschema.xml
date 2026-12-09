@@ -28,6 +28,10 @@
       <default>-3.4566</default>
       <summary>Longitude pour la météo</summary>
     </key>
+    <key name="music-app" type="s">
+      <default>'com.spotify.Client.desktop'</default>
+      <summary>Application ouverte au clic sur la carte musique (fichier .desktop)</summary>
+    </key>
     <key name="location-name" type="s">
       <default>'Lannion'</default>
       <summary>Nom affiché sur la carte météo</summary>

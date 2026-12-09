@@ -48,6 +48,17 @@ $S set org.gnome.shell.extensions.yozakura-widgets x 1388
 $S reset-recursively org.gnome.shell.extensions.yozakura-widgets
 ```
 
+## Carte musique
+
+- **Clic sur la carte** : ouvre Spotify, ou le ramène au premier plan s'il tourne déjà.
+- **Bouton** : lecture / pause du lecteur affiché ; s'il n'y en a aucun, lance Spotify.
+
+Autre application (nom de son fichier `.desktop`) :
+
+```bash
+$S set org.gnome.shell.extensions.yozakura-widgets music-app 'org.gnome.Rhythmbox3.desktop'
+```
+
 ## Changer de ville
 
 ```bash

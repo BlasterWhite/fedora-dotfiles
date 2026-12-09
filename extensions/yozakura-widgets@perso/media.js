@@ -3,11 +3,15 @@
 //   les lecteurs apparaître / disparaître ;
 // - g-properties-changed de chaque lecteur pour le titre et l'état.
 // Un seul ListNames au démarrage, ensuite uniquement des signaux.
+// Clic sur la carte : ouvre ou ramène au premier plan l'application de musique
+// (réglage music-app). Le bouton lit / met en pause, ou lance l'application si
+// aucun lecteur ne tourne. Rien n'est lancé en dehors d'un clic.
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Pango from 'gi://Pango';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 const MPRIS_PREFIX = 'org.mpris.MediaPlayer2.';
@@ -26,13 +30,23 @@ const PlayerIface = `
 const PlayerProxy = Gio.DBusProxy.makeProxyWrapper(PlayerIface);
 
 export class MediaCard {
-    constructor() {
+    constructor(settings) {
+        this._settings = settings;
         this._players = new Map(); // nom de bus -> {proxy, id, stamp}
         this._current = null;
         this._stamp = 0;
         this._cancellable = new Gio.Cancellable();
 
-        this.actor = new St.BoxLayout({style_class: 'yz-card yz-media-card'});
+        this.actor = new St.BoxLayout({
+            style_class: 'yz-card yz-media-card',
+            reactive: true,
+            track_hover: true,
+        });
+        // GNOME 50 : les gestes remplacent ClickAction. Le geste du bouton lecture/pause,
+        // plus profond, l'emporte : un clic sur le bouton ne déclenche pas celui-ci.
+        this._click = new Clutter.ClickGesture();
+        this._click.connect('recognize', () => this._openApp());
+        this.actor.add_action(this._click);
         const text = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
@@ -53,11 +67,15 @@ export class MediaCard {
         this._button = new St.Button({
             style_class: 'yz-play-button',
             child: this._icon,
-            reactive: false,
             can_focus: false,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._button.connect('clicked', () => this._current?.proxy.PlayPauseAsync().catch(() => {}));
+        this._button.connect('clicked', () => {
+            if (this._current)
+                this._current.proxy.PlayPauseAsync().catch(() => {});
+            else
+                this._openApp();
+        });
 
         this.actor.add_child(text);
         this.actor.add_child(this._button);
@@ -84,6 +102,16 @@ export class MediaCard {
                     // annulé ou bus indisponible : les signaux prendront le relais
                 }
             });
+    }
+
+    // Lance l'application, ou affiche ses fenêtres si elle tourne déjà
+    _openApp() {
+        const id = this._settings.get_string('music-app');
+        const app = Shell.AppSystem.get_default().lookup_app(id);
+        if (app)
+            app.activate();
+        else
+            this._artist.text = `${id} introuvable`;
     }
 
     _addPlayer(name) {
@@ -128,9 +156,7 @@ export class MediaCard {
 
         if (!this._current) {
             this._title.text = 'Rien en lecture';
-            this._artist.text = '';
-            this._button.reactive = false;
-            this._button.opacity = 90;
+            this._artist.text = 'Cliquer pour ouvrir';
             this._icon.icon_name = 'media-playback-start-symbolic';
             return;
         }
@@ -140,8 +166,6 @@ export class MediaCard {
         this._title.text = meta['xesam:title'] || 'Sans titre';
         this._artist.text = Array.isArray(artist) ? artist.join(', ') : (artist ?? '');
         this._icon.icon_name = best.playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
-        this._button.reactive = true;
-        this._button.opacity = 255;
     }
 
     destroy() {
@@ -153,6 +177,7 @@ export class MediaCard {
         }
         this._players.clear();
         this._current = null;
+        this._settings = null;
         this.actor.destroy();
     }
 }

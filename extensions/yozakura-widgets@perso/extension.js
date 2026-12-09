@@ -36,7 +36,7 @@ export default class YozakuraWidgets extends Extension {
         this._clock = new Clock(date => this._kana.setDate(date));
         this._weather = new WeatherCard(this._settings);
         this._battery = new BatteryCard();
-        this._media = new MediaCard();
+        this._media = new MediaCard(this._settings);
 
         const stack = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,

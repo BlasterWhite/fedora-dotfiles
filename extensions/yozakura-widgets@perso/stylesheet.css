@@ -112,6 +112,11 @@
     spacing: 16px;
 }
 
+.yz-media-card:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(245, 163, 199, 0.30);
+}
+
 .yz-media-title {
     font-size: 17px;
     font-weight: 500;
