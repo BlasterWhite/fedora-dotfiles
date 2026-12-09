@@ -1,6 +1,6 @@
 # Ricing Tokyo Night — GNOME / Fedora
 
-Thème Tokyo Night pour GNOME (testé sur Fedora 44, GNOME 50), installable sur un autre PC en une commande, **sans sudo**.
+Thème Tokyo Night pour GNOME (testé sur Fedora 44 / GNOME 50 et Fedora 45 / GNOME 51), installable sur un autre PC en une commande, **sans sudo**.
 
 ## Contenu
 
@@ -11,7 +11,7 @@ Thème Tokyo Night pour GNOME (testé sur Fedora 44, GNOME 50), installable sur 
 | Terminal | kitty (sans barre de titre, onglets, splits), terminal par défaut |
 | Prompt | Starship, preset Tokyo Night |
 | fastfetch | logo perso 3 vagues + infos en sections |
-| Extensions | Blur my Shell, Just Perfection, Rounded Window Corners, AppIndicator, Clipboard Indicator, Spotify Controls, Vitals, [Claude Usage](https://github.com/BlasterWhite/claude-usage-gnome) |
+| Extensions | Blur my Shell, Just Perfection, Rounded Window Corners, AppIndicator, Clipboard Indicator, Spotify Controls (pas encore disponible pour GNOME 51), Vitals, [Claude Usage](https://github.com/BlasterWhite/claude-usage-gnome) |
 | Applications | fastfetch, Claude Code, VS Code (archive officielle), Spotify et Discord (Flatpak) — ignorées si déjà installées |
 | Widgets de bureau | [Yozakura Widgets](extensions/yozakura-widgets@perso/README.md) : horloge, kana du jour, météo, batterie, musique (extension perso, pilotée par événements) |
 | Fond d'écran | Akihabara (par défaut) ou skyline Tokyo Night générée |
@@ -47,7 +47,7 @@ Les applications ne sont pas retirées par `restore.sh`.
 2. Télécharge depuis les sources officielles, avec vérification :
    - kitty : signature GPG de l'auteur (empreinte `3CE1 780F 78DD 88DF 4519 4FD7 06BC 317B 515A CE7C`)
    - Starship : somme SHA256
-   - extensions : uniquement la version qui déclare **exactement** ta version de GNOME (sinon elle est ignorée, pas d'installation cassée)
+   - extensions : uniquement la version qui déclare **exactement** ta version de GNOME (sinon elle est ignorée, pas d'installation cassée). Même règle pour Yozakura, d'après son `metadata.json`
 3. Copie les configs dans `~/.config/`.
 4. Ajoute **une seule ligne** à `~/.zshrc` pour charger Starship (le reste de ton `.zshrc` n'est pas touché).
 5. Ajoute les raccourcis Super+T / Ctrl+Alt+T **sans écraser** tes raccourcis existants.
@@ -85,4 +85,5 @@ Les applications ne sont pas retirées par `restore.sh`.
 
 - Le shell GNOME (barre du haut, menus) garde le style par défaut : le thème Tokyo Night du shell demande `sassc` (sudo) pour être compilé.
 - `wallpapers/akihabara.jpg` est une photo tierce : si le dépôt est **public**, retire-la ou vérifie sa licence.
+- **Après une mise à jour de GNOME** (ex. 50 → 51), les extensions qui ne déclarent pas la nouvelle version passent en « OUT OF DATE » et sont désactivées. Relance `./install.sh` pour récupérer les versions compatibles depuis extensions.gnome.org. Pour Yozakura et Claude Usage, ajoute la version dans `shell-version` de leur `metadata.json`, puis déconnecte-toi / reconnecte-toi.
 - `dconf/vitals.ini` contient un capteur de ventilateur ASUS : sur un autre PC il sera simplement ignoré.

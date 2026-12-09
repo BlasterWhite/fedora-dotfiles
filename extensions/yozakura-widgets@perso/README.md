@@ -1,6 +1,6 @@
 # Yozakura Widgets
 
-Colonne de widgets de bureau pour GNOME Shell 50 (Wayland) : horloge, date japonais / français, kana du jour, météo, batterie et lecteur de musique.
+Colonne de widgets de bureau pour GNOME Shell 50 et 51 (Wayland) : horloge, date japonais / français, kana du jour, météo, batterie et lecteur de musique.
 
 La colonne est un acteur de GNOME Shell, pas une fenêtre. Elle reste sous toutes les fenêtres, juste au-dessus du fond d'écran ou de la vidéo Hidamari, et n'apparaît ni dans Alt+Tab ni dans le dock.
 
