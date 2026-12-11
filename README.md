@@ -52,6 +52,19 @@ Les applications ne sont pas retirées par `restore.sh`.
 4. Ajoute **une seule ligne** à `~/.zshrc` pour charger Starship (le reste de ton `.zshrc` n'est pas touché).
 5. Ajoute les raccourcis Super+T / Ctrl+Alt+T **sans écraser** tes raccourcis existants.
 
+## Obsidian (à part, optionnel)
+
+Script séparé de `install.sh` parce qu'il crée un dépôt GitHub et peut demander `sudo` (git, gh, fuse-libs s'ils manquent) :
+
+```bash
+./scripts/setup-obsidian.sh                                  # vault ~/Notes, repo GitHub privé "notes"
+VAULT_DIR=~/Vault REPO_NAME=vault ./scripts/setup-obsidian.sh
+```
+
+- Installe l'AppImage officielle dans `~/.local/opt/obsidian` + entrée de menu + liens `obsidian://`. Relancer = mettre à jour.
+- Crée le vault en dépôt git, puis le repo privé via `gh` (ou réutilise le remote `origin` s'il existe déjà : sur un 2ᵉ PC, `git clone` le vault avant de lancer le script).
+- Ensuite dans Obsidian : ouvrir le dossier comme vault, installer le plugin communautaire **Git** (Vinzent03), sync auto toutes les 10 min, pull au démarrage.
+
 ## Annuler
 
 ```bash
