@@ -91,13 +91,56 @@ EOF
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Vault + dépôt git
+# 3. Connexion GitHub + détection d'un repo existant
 # ---------------------------------------------------------------------------
-mkdir -p "$VAULT_DIR"
-cd "$VAULT_DIR"
+has_origin() { [[ -d "$VAULT_DIR/.git" ]] && git -C "$VAULT_DIR" remote get-url origin >/dev/null 2>&1; }
 
-if [[ ! -f .gitignore ]]; then
-  cat > .gitignore <<'EOF'
+repo_exists=0
+if ! has_origin && command -v gh >/dev/null; then
+  if ! gh auth status >/dev/null 2>&1; then
+    info "Connexion à GitHub (navigateur)…"
+    gh auth login --hostname github.com --git-protocol https --web
+  fi
+  gh auth setup-git   # git utilise gh comme credential helper -> pas de mot de passe à taper
+  if gh repo view "$REPO_NAME" >/dev/null 2>&1; then repo_exists=1; fi
+fi
+
+# ---------------------------------------------------------------------------
+# 4. Vault : remote déjà là, clone du repo existant, ou création
+# ---------------------------------------------------------------------------
+if has_origin; then
+  info "Remote déjà configuré : $(git -C "$VAULT_DIR" remote get-url origin)"
+elif ((repo_exists)); then
+  info "Le repo '$REPO_NAME' existe déjà : clonage dans $VAULT_DIR"
+  mkdir -p "$(dirname "$VAULT_DIR")"
+  clone="$(mktemp -d "$VAULT_DIR.clone.XXXXXX")"
+  gh repo clone "$REPO_NAME" "$clone" || { rm -rf "$clone"; exit 1; }
+
+  backup=""
+  if [[ -d "$VAULT_DIR" ]]; then
+    backup="$VAULT_DIR.bak-$(date +%Y%m%d-%H%M%S)"
+    mv "$VAULT_DIR" "$backup"
+  fi
+  mv "$clone" "$VAULT_DIR"
+  chmod 755 "$VAULT_DIR"   # mktemp crée le dossier en 700
+
+  if [[ -n "$backup" ]]; then
+    # Reprend les fichiers locaux absents du repo ; en cas de doublon, le repo gagne
+    (
+      cd "$backup"
+      find . -path ./.git -prune -o \( -type f -o -type l \) -print0 |
+        while IFS= read -r -d '' f; do
+          [[ -e "$VAULT_DIR/$f" || -L "$VAULT_DIR/$f" ]] || cp -a --parents "$f" "$VAULT_DIR/"
+        done
+    )
+    warn "Ancien dossier conservé dans $backup (supprime-le après vérification)."
+  fi
+else
+  mkdir -p "$VAULT_DIR"
+  cd "$VAULT_DIR"
+
+  if [[ ! -f .gitignore ]]; then
+    cat > .gitignore <<'EOF'
 # État local de l'interface Obsidian (change à chaque clic -> conflits entre machines)
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
@@ -110,44 +153,35 @@ if [[ ! -f .gitignore ]]; then
 .DS_Store
 Thumbs.db
 EOF
-fi
-
-if [[ ! -d .git ]]; then
-  info "Initialisation du dépôt git dans $VAULT_DIR"
-  git init -q -b main
-fi
-
-if ! git config user.email >/dev/null; then
-  warn "git user.email n'est pas configuré. Lance :"
-  warn "  git config --global user.name  \"Ton Nom\""
-  warn "  git config --global user.email \"toi@exemple.com\""
-  warn "puis relance ce script."
-  exit 1
-fi
-
-[[ -f README.md ]] || printf '# Notes\n\nVault Obsidian, synchronisé avec le plugin Git.\n' > README.md
-
-git add -A
-if ! git diff --cached --quiet || ! git rev-parse -q --verify HEAD >/dev/null; then
-  git commit -q -m "vault: commit initial" && info "Commit initial créé"
-fi
-
-# ---------------------------------------------------------------------------
-# 4. Repo GitHub privé (via gh)
-# ---------------------------------------------------------------------------
-if git remote get-url origin >/dev/null 2>&1; then
-  info "Remote déjà configuré : $(git remote get-url origin)"
-elif command -v gh >/dev/null; then
-  if ! gh auth status >/dev/null 2>&1; then
-    info "Connexion à GitHub (navigateur)…"
-    gh auth login --hostname github.com --git-protocol https --web
   fi
-  gh auth setup-git   # git utilise gh comme credential helper -> pas de mot de passe à taper
-  info "Création du repo privé '$REPO_NAME' et premier push…"
-  gh repo create "$REPO_NAME" --private --source . --remote origin --push
-else
-  warn "gh absent : crée un repo privé à la main puis :"
-  warn "  git remote add origin git@github.com:<toi>/$REPO_NAME.git && git push -u origin main"
+
+  if [[ ! -d .git ]]; then
+    info "Initialisation du dépôt git dans $VAULT_DIR"
+    git init -q -b main
+  fi
+
+  if ! git config user.email >/dev/null; then
+    warn "git user.email n'est pas configuré. Lance :"
+    warn "  git config --global user.name  \"Ton Nom\""
+    warn "  git config --global user.email \"toi@exemple.com\""
+    warn "puis relance ce script."
+    exit 1
+  fi
+
+  [[ -f README.md ]] || printf '# Notes\n\nVault Obsidian, synchronisé avec le plugin Git.\n' > README.md
+
+  git add -A
+  if ! git diff --cached --quiet || ! git rev-parse -q --verify HEAD >/dev/null; then
+    git commit -q -m "vault: commit initial" && info "Commit initial créé"
+  fi
+
+  if command -v gh >/dev/null; then
+    info "Création du repo privé '$REPO_NAME' et premier push…"
+    gh repo create "$REPO_NAME" --private --source . --remote origin --push
+  else
+    warn "gh absent : crée un repo privé à la main puis :"
+    warn "  git remote add origin git@github.com:<toi>/$REPO_NAME.git && git push -u origin main"
+  fi
 fi
 
 echo
