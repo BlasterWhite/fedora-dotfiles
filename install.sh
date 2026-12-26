@@ -279,6 +279,17 @@ import sys, json
 m = json.load(sys.stdin).get("shell_version_map", {})
 print(m.get(sys.argv[1], {}).get("pk", ""))' "$SHELL_MAJOR" 2>/dev/null || true)"
   if [ -z "$PK" ]; then
+    # pas de version officielle pour ce GNOME : copie corrigée du dépôt, si elle le déclare.
+    # Copie et non lien : une mise à jour depuis extensions.gnome.org écrirait dans le dépôt.
+    SRC="$REPO/extensions/$uuid"; DEST="$SHARE/gnome-shell/extensions/$uuid"
+    if [ -f "$SRC/metadata.json" ] && command -v glib-compile-schemas >/dev/null \
+       && python3 -I -c 'import json,sys; sys.exit(sys.argv[2] not in json.load(open(sys.argv[1]))["shell-version"])' \
+          "$SRC/metadata.json" "$SHELL_MAJOR"; then
+      mkdir -p "$SHARE/gnome-shell/extensions"
+      rm -rf "$DEST" && cp -a "$SRC" "$DEST"
+      glib-compile-schemas "$DEST/schemas"
+      ENABLED+=("$uuid"); ok "$uuid (copie du dépôt)"; continue
+    fi
     warn "$uuid : pas de version pour GNOME $SHELL_MAJOR, ignorée"; continue
   fi
   curl -fsSL -o "$TMP/$uuid.zip" "https://extensions.gnome.org/download-extension/$uuid.shell-extension.zip?version_tag=$PK"

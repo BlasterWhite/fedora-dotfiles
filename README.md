@@ -11,7 +11,7 @@ Thème Tokyo Night pour GNOME (testé sur Fedora 44 / GNOME 50 et Fedora 45 / GN
 | Terminal | kitty (sans barre de titre, onglets, splits), terminal par défaut |
 | Prompt | Starship, preset Tokyo Night |
 | fastfetch | logo perso 3 vagues + infos en sections |
-| Extensions | Blur my Shell, Just Perfection, Rounded Window Corners, AppIndicator, Clipboard Indicator, Spotify Controls (pas encore disponible pour GNOME 51), Vitals, [Claude Usage](https://github.com/BlasterWhite/claude-usage-gnome) |
+| Extensions | Blur my Shell, Just Perfection, Rounded Window Corners, AppIndicator, Clipboard Indicator, [Spotify Controls](https://github.com/Sonath21/spotify-controls) (copie compatible GNOME 51 dans `extensions/`), Vitals, [Claude Usage](https://github.com/BlasterWhite/claude-usage-gnome) |
 | Applications | fastfetch, Claude Code, VS Code (archive officielle), Spotify et Discord (Flatpak) — ignorées si déjà installées |
 | Widgets de bureau | [Yozakura Widgets](extensions/yozakura-widgets@perso/README.md) : horloge, kana du jour, météo, batterie, musique (extension perso, pilotée par événements) |
 | Fond d'écran | Akihabara (par défaut) ou skyline Tokyo Night générée |
@@ -99,4 +99,5 @@ VAULT_DIR=~/Vault REPO_NAME=vault ./scripts/setup-obsidian.sh
 - Le shell GNOME (barre du haut, menus) garde le style par défaut : le thème Tokyo Night du shell demande `sassc` (sudo) pour être compilé.
 - `wallpapers/akihabara.jpg` est une photo tierce : si le dépôt est **public**, retire-la ou vérifie sa licence.
 - **Après une mise à jour de GNOME** (ex. 50 → 51), les extensions qui ne déclarent pas la nouvelle version passent en « OUT OF DATE » et sont désactivées. Relance `./install.sh` pour récupérer les versions compatibles depuis extensions.gnome.org. Pour Yozakura et Claude Usage, ajoute la version dans `shell-version` de leur `metadata.json`, puis déconnecte-toi / reconnecte-toi.
+- **Spotify Controls** : la version officielle (v15) s'arrête à GNOME 50. `extensions/spotify-controls@Sonath21` en est une copie (Athanasios Raptis, GPL-3.0) dont seul le `metadata.json` change, pour déclarer GNOME 51. `install.sh` l'utilise tant qu'extensions.gnome.org ne propose pas de version pour ton GNOME.
 - `dconf/vitals.ini` contient un capteur de ventilateur ASUS : sur un autre PC il sera simplement ignoré.
