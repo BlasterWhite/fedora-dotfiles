@@ -2,7 +2,7 @@
 # Installe le ricing Tokyo Night sur une session GNOME (Fedora testé, GNOME 50 et 51).
 # Tout s'installe dans le dossier utilisateur : pas besoin de sudo.
 #
-# Usage : ./install.sh [--wallpaper akihabara|tokyonight] [--no-kitty] [--no-spotify-fix] [--no-claude-usage] [--no-yozakura] [--no-apps]
+# Usage : ./install.sh [--wallpaper akihabara|tokyonight] [--no-kitty] [--no-spotify-fix] [--no-claude-usage] [--no-yozakura] [--no-nvim] [--no-apps]
 set -euo pipefail
 
 # ─── Options ──────────────────────────────────────────────────────────────────
@@ -11,6 +11,7 @@ WITH_KITTY=1
 SPOTIFY_FIX=1
 CLAUDE_USAGE=1
 YOZAKURA=1
+WITH_NVIM=1
 WITH_APPS=1
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -19,6 +20,7 @@ while [ $# -gt 0 ]; do
     --no-spotify-fix) SPOTIFY_FIX=0; shift ;;
     --no-claude-usage) CLAUDE_USAGE=0; shift ;;
     --no-yozakura) YOZAKURA=0; shift ;;
+    --no-nvim) WITH_NVIM=0; shift ;;
     --no-apps) WITH_APPS=0; shift ;;
     -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
     *) echo "Option inconnue : $1" >&2; exit 1 ;;
@@ -37,6 +39,11 @@ say()  { printf '\n\033[1;34m→ %s\033[0m\n' "$*"; }
 ok()   { printf '  \033[32m✔\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m⚠\033[0m %s\n' "$*"; }
 gh_latest() { curl -fsSL "https://api.github.com/repos/$1/releases/latest" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["tag_name"])'; }
+# somme SHA256 d'un asset de la dernière release (champ "digest" de l'API GitHub)
+gh_sha256() { curl -fsSL "https://api.github.com/repos/$1/releases/latest" | python3 -I -c '
+import sys, json
+a = [a for a in json.load(sys.stdin)["assets"] if a["name"] == sys.argv[1]][0]
+print(a["digest"].removeprefix("sha256:"))' "$2"; }
 
 # ─── Prérequis ────────────────────────────────────────────────────────────────
 say "Vérification des prérequis"
@@ -51,7 +58,7 @@ BACKUP="$HOME/ricing-backup-$(date +%Y-%m-%d_%H%M%S)"
 say "Sauvegarde dans $BACKUP"
 mkdir -p "$BACKUP/files"
 dconf dump / > "$BACKUP/dconf-full.ini"
-for f in .zshrc .config/kitty .config/starship.toml .config/fastfetch .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css .config/xdg-terminals.list; do
+for f in .zshrc .config/kitty .config/nvim .config/starship.toml .config/fastfetch .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css .config/xdg-terminals.list; do
   if [ -e "$HOME/$f" ]; then
     mkdir -p "$BACKUP/files/$(dirname "$f")"
     cp -a "$HOME/$f" "$BACKUP/files/$f"
@@ -65,7 +72,7 @@ set -e
 B="$(cd "$(dirname "$0")" && pwd)"
 dconf reset -f /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/
 dconf load / < "$B/dconf-full.ini"
-for f in .config/kitty .config/starship.toml .config/fastfetch .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css .config/xdg-terminals.list; do
+for f in .config/kitty .config/nvim .config/starship.toml .config/fastfetch .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css .config/xdg-terminals.list; do
   rm -rf "$HOME/$f"
 done
 cp -a "$B/files/." "$HOME/"
@@ -222,6 +229,37 @@ EOF
     ok "VS Code (relance ./install.sh pour le mettre à jour)"
   fi
 
+  # Neovim : archive officielle dans ~/.local/nvim, SHA256 vérifié via l'API des releases
+  if [ "$WITH_NVIM" = 1 ]; then
+    if command -v nvim >/dev/null; then
+      ok "Neovim (déjà installé)"
+    else
+      NV=nvim-linux-x86_64.tar.gz
+      NV_SHA="$(gh_sha256 neovim/neovim "$NV")"
+      curl -fsSL -o "$TMP/$NV" "https://github.com/neovim/neovim/releases/latest/download/$NV"
+      echo "$NV_SHA  $TMP/$NV" | sha256sum -c --quiet
+      tar -xzf "$TMP/$NV" -C "$TMP"
+      rm -rf "$HOME/.local/nvim" && mv "$TMP/nvim-linux-x86_64" "$HOME/.local/nvim"
+      ln -sf "$HOME/.local/nvim/bin/nvim" "$BIN/nvim"
+      sed -e "s|^Exec=nvim|Exec=$HOME/.local/nvim/bin/nvim|" \
+          -e "s|^TryExec=nvim|TryExec=$HOME/.local/nvim/bin/nvim|" \
+          -e "s|^Icon=nvim|Icon=$HOME/.local/nvim/share/icons/hicolor/128x128/apps/nvim.png|" \
+          "$HOME/.local/nvim/share/applications/org.neovim.nvim.desktop" > "$SHARE/applications/org.neovim.nvim.desktop"
+      ok "Neovim $("$BIN/nvim" --version | head -1 | awk '{print $2}') (somme SHA256 vérifiée)"
+    fi
+    # tree-sitter CLI : nvim-treesitter (branche main) en a besoin pour compiler les parsers
+    if command -v tree-sitter >/dev/null; then
+      ok "tree-sitter (déjà installé)"
+    else
+      TS=tree-sitter-linux-x64.gz
+      TS_SHA="$(gh_sha256 tree-sitter/tree-sitter "$TS")"
+      curl -fsSL -o "$TMP/$TS" "https://github.com/tree-sitter/tree-sitter/releases/latest/download/$TS"
+      echo "$TS_SHA  $TMP/$TS" | sha256sum -c --quiet
+      gunzip -c "$TMP/$TS" > "$BIN/tree-sitter" && chmod +x "$BIN/tree-sitter"
+      ok "tree-sitter $("$BIN/tree-sitter" --version | awk '{print $2}') (somme SHA256 vérifiée)"
+    fi
+  fi
+
   # Spotify et Discord : Flatpak depuis Flathub, installation utilisateur
   if command -v flatpak >/dev/null; then
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -245,6 +283,17 @@ say "fastfetch"
 mkdir -p "$CONF/fastfetch"
 cp "$REPO/config/fastfetch/"* "$CONF/fastfetch/"
 command -v fastfetch >/dev/null || [ -x "$BIN/fastfetch" ] && ok "config copiée" || warn "config copiée, mais fastfetch n'est pas installé"
+
+# ─── Neovim (config) ──────────────────────────────────────────────────────────
+# Remplace ~/.config/nvim (l'ancienne est dans la sauvegarde). Les plugins (lazy.nvim)
+# et les parsers Treesitter s'installent au premier lancement de nvim.
+if [ "$WITH_NVIM" = 1 ]; then
+  say "Neovim (config)"
+  rm -rf "$CONF/nvim" && cp -a "$REPO/config/nvim" "$CONF/nvim"
+  ok "config copiée (plugins installés au premier lancement)"
+  command -v cc >/dev/null || warn "pas de compilateur C (cc) : les parsers Treesitter ne pourront pas être compilés"
+  command -v rust-analyzer >/dev/null || [ -x "$HOME/.cargo/bin/rust-analyzer" ] || warn "rust-analyzer absent : Mason l'installera au premier lancement"
+fi
 
 # ─── zsh ──────────────────────────────────────────────────────────────────────
 say "zsh"

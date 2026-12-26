@@ -10,9 +10,10 @@ Thème Tokyo Night pour GNOME (testé sur Fedora 44 / GNOME 50 et Fedora 45 / GN
 | Icônes | Tokyonight-Dark |
 | Terminal | kitty (sans barre de titre, onglets, splits), terminal par défaut |
 | Prompt | Starship, preset Tokyo Night |
+| Éditeur | Neovim (lazy.nvim) : explorateur Neo-tree, onglets bufferline, which-key, Telescope, LSP rust-analyzer + clippy, complétion nvim-cmp, Treesitter, autopairs, gitsigns, lualine (`config/nvim`) |
 | fastfetch | logo perso 3 vagues + infos en sections |
 | Extensions | Blur my Shell, Just Perfection, Rounded Window Corners, AppIndicator, Clipboard Indicator, [Spotify Controls](https://github.com/Sonath21/spotify-controls) (copie compatible GNOME 51 dans `extensions/`), Vitals, [Claude Usage](https://github.com/BlasterWhite/claude-usage-gnome) |
-| Applications | fastfetch, Claude Code, VS Code (archive officielle), Spotify et Discord (Flatpak) — ignorées si déjà installées |
+| Applications | fastfetch, Claude Code, VS Code (archive officielle), Neovim + tree-sitter CLI (archives officielles, SHA256 vérifié), Spotify et Discord (Flatpak) — ignorées si déjà installées |
 | Widgets de bureau | [Yozakura Widgets](extensions/yozakura-widgets@perso/README.md) : horloge, kana du jour, météo, batterie, musique (extension perso, pilotée par événements) |
 | Fond d'écran | Akihabara (par défaut) ou skyline Tokyo Night générée |
 | Divers | Spotify en XWayland (barre de titre GNOME), redimensionnement Super + clic droit |
@@ -35,6 +36,7 @@ Options :
 ./install.sh --no-spotify-fix         # ne pas toucher à Spotify
 ./install.sh --no-claude-usage        # sans l'extension Claude Usage
 ./install.sh --no-yozakura            # sans les widgets de bureau Yozakura
+./install.sh --no-nvim                # ni Neovim ni sa config
 ./install.sh --no-apps                # n'installe aucune application
 ```
 
@@ -83,6 +85,24 @@ VAULT_DIR=~/Vault REPO_NAME=vault ./scripts/setup-obsidian.sh
 | Super + glisser | déplacer la fenêtre |
 | Super + clic droit | redimensionner |
 
+## Raccourcis Neovim
+
+Leader = **Espace**. Appuie sur Espace et attends : which-key affiche la liste des raccourcis.
+
+| Raccourci | Action |
+|---|---|
+| Espace e | explorateur de fichiers (`a` créer, `d` supprimer, `r` renommer, `Entrée` ouvrir, `?` aide) |
+| Espace f f | chercher un fichier par son nom |
+| Espace f g | chercher du texte dans le projet |
+| Espace Espace | liste des fichiers ouverts |
+| Maj+H / Maj+L | fichier ouvert précédent / suivant |
+| Espace x | fermer le fichier |
+| Espace w | enregistrer |
+| Espace n | nouveau fichier vide |
+| Ctrl+h/j/k/l | changer de fenêtre (split) |
+| gd / K | aller à la définition / documentation |
+| Espace d | voir l'erreur sous le curseur |
+
 ## Personnaliser
 
 - **Logo fastfetch** : `python3 config/fastfetch/wave_logo.py ~/.config/fastfetch/logo.txt 34 14` (largeur, hauteur)
@@ -92,6 +112,7 @@ VAULT_DIR=~/Vault REPO_NAME=vault ./scripts/setup-obsidian.sh
   cp ~/.config/kitty/kitty.conf config/kitty/
   cp ~/.config/starship.toml config/
   cp ~/.config/fastfetch/{config.jsonc,logo.txt} config/fastfetch/
+  rm -rf config/nvim && cp -a ~/.config/nvim config/nvim
   ```
 
 ## Notes
@@ -99,5 +120,6 @@ VAULT_DIR=~/Vault REPO_NAME=vault ./scripts/setup-obsidian.sh
 - Le shell GNOME (barre du haut, menus) garde le style par défaut : le thème Tokyo Night du shell demande `sassc` (sudo) pour être compilé.
 - `wallpapers/akihabara.jpg` est une photo tierce : si le dépôt est **public**, retire-la ou vérifie sa licence.
 - **Après une mise à jour de GNOME** (ex. 50 → 51), les extensions qui ne déclarent pas la nouvelle version passent en « OUT OF DATE » et sont désactivées. Relance `./install.sh` pour récupérer les versions compatibles depuis extensions.gnome.org. Pour Yozakura et Claude Usage, ajoute la version dans `shell-version` de leur `metadata.json`, puis déconnecte-toi / reconnecte-toi.
+- **Neovim** : `install.sh` remplace `~/.config/nvim` (l'ancienne config va dans la sauvegarde). Au premier lancement, lazy.nvim installe les plugins et nvim-treesitter compile les parsers `rust` et `toml` (il faut un compilateur C, présent si `gcc` est installé).
 - **Spotify Controls** : la version officielle (v15) s'arrête à GNOME 50. `extensions/spotify-controls@Sonath21` en est une copie (Athanasios Raptis, GPL-3.0) dont seul le `metadata.json` change, pour déclarer GNOME 51. `install.sh` l'utilise tant qu'extensions.gnome.org ne propose pas de version pour ton GNOME.
 - `dconf/vitals.ini` contient un capteur de ventilateur ASUS : sur un autre PC il sera simplement ignoré.
